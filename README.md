@@ -28,12 +28,14 @@ The preprocessing pipeline is composed of four distinct stages:
 
 ```mermaid
 graph LR
-    A[Raw Text] --> B(Cleaning & Norm);
-    B --> C{MWE Detection};
-    C -->|Gensim Phraser| D[Concept Identification];
-    D --> E{Subword Tokenization};
-    E -->|BPE Algorithm| F[Tokens];
-    F --> G[Skip-Gram Training];
+    A(Raw Text) --> B[Standardization & Cleaning];
+    B --> C[Word Tokenize];
+    C --> D{Detect MWE};
+    D -->|PMI Score| E[Rebuild Text];
+    E --> F{BPE Tokenizer};
+    F -->|Tokens BPE/MWE| G[Skip-Gram Training];
+    G -->|Word Vectors| H[SIF Embedding];
+    H -->|Sentence Vectors| I[MLP Implementation];
 ```
 
 ## 🔧 Pipeline Summary
@@ -129,7 +131,7 @@ nltk
 1. **Clone the repository:**
 
 ```bash
-git clone [https://github.com/your-username/political-ideology-nlp.git](https://github.com/your-username/political-ideology-nlp.git)
+git clone https://github.com/AndreaDePaola/NLP_project.git
 ```
 2. **Install dependencies:**
 ```bash
@@ -140,4 +142,4 @@ pip install -r requirements.txt
 python main.py
 ```
 ## 📜 License
-This project uses the `JyotiNayak/political_ideologies` dataset (Apache License). The code is provided for educational and research purposes.
+This project uses the `JyotiNayak/political_ideologies` dataset (Apache License).
