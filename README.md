@@ -139,7 +139,7 @@ pip install -r requirements.txt
 ```
 3. **Run the analysis:**
 ```bash
-python main.py
+jupyter notebook Political_classifier.ipynb
 ```
 ## 📜 License
 This project uses the `JyotiNayak/political_ideologies` dataset (Apache License).
