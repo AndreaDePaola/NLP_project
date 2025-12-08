@@ -35,3 +35,91 @@ graph LR
     E -->|BPE Algorithm| F[Tokens];
     F --> G[Skip-Gram Training];
 ```
+
+## 🔧 Pipeline Summary
+
+### 1. MWE (Multi-Word Expression) Detection
+* Method: Pointwise Mutual Information (PMI) via `gensim.models.Phrases` / `Phraser`.  
+* Purpose: Statistically identify and concatenate frequent political phrases so they are treated as single lexical units (e.g., `["climate", "change"]` → `["climate_change"]`).  
+* Rationale: Many political concepts are compositional across adjacent tokens; merging preserves semantics before subword tokenization.
+
+### 2. BPE (Byte Pair Encoding) on Frozen Phrases
+* After phrase detection, the text is passed to a **Byte-Level BPE** tokenizer (trained on training split only).  
+* Vocabulary target: **~12,000 tokens** (recommended for this dataset; values in range 10k–16k also valid).  
+* Merge operations: `vocab_size - base_alphabet_size` (approx 11,700 merges for a 12k vocab).  
+* Purpose: Handle OOV and morphological variation while keeping vocabulary compact.
+
+### 3. Custom Word2Vec (Skip-gram)
+* Trained on the BPE-tokenized + MWE-preserved corpus.
+  * **Dimensions:** `250`
+  * **Window:** `5`
+  * **Algorithm:** `skip-gram (sg=1)` — better for rare terms
+  * **min_count:** `5` (tokens with fewer occurrences ignored)
+* Purpose: Learn dense distributed representations tailored to political discourse.
+
+### 4. Sentence Embedding Construction (SIF)
+* Smooth Inverse Frequency (SIF) applied to aggregate token embeddings into single fixed-length sentence vectors.
+* Formula:
+  
+  \[
+  v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w
+  \]
+  
+  where:
+  * \(p(w)\) = empirical probability of token \(w\) in the training corpus,
+  * \(a\) = smoothing constant (e.g., `1e-3`),
+  * \(v_w\) = word/subword embedding for token \(w\).
+* After weighted averaging, remove the first principal component (PCA) learned on **training** sentence vectors to remove common discourse directions (syntactic/noise components).
+
+### 5. Classification Model (MLP)
+* **Input:** 250-dimensional SIF sentence vectors.
+* **Architecture (Keras/TensorFlow):**
+  * `Dense(256, activation='relu')` → `BatchNormalization()` → `Dropout(0.3)`
+  * `Dense(128, activation='relu')` → `BatchNormalization()` → `Dropout(0.3)`
+  * `Dense(64, activation='relu')` → `BatchNormalization()` → `Dropout(0.3)`
+  * `Dense(2, activation='softmax')` (output)
+* **Optimizer:** `Adam`  
+* **Callbacks:** `EarlyStopping` (restore_best_weights=True), `ReduceLROnPlateau`
+* **Loss:** `categorical_crossentropy`  
+* **Metrics:** `accuracy`
+
+---
+
+## 📊 Results and Analysis
+
+**Performance (selected metrics):**
+
+| Metric | Score |
+|--------|-------|
+| Test Accuracy | `96.72%` |
+| Typical Training Loss (best epoch) | `~0.07` |
+| Typical Validation Loss (best epoch) | `~0.08` |
+
+**Observations**
+* The embedding pipeline (MWE → BPE → Skip-gram → SIF) captures domain-specific polarity effectively.
+* Batch Normalization + Dropout led to stable training and reduced overfitting.
+* EarlyStopping recovered the best epoch and reduced unnecessary epochs; ReduceLROnPlateau helped fine-tune learning rate in plateau regions.
+
+**Training curves:**  
+`!(PLACEHOLDER_FOR_YOUR_IMAGE_PATH.png)`  
+(Insert training / validation accuracy & loss figure exported from your notebook.)
+
+---
+
+## 🛠 Implementation Notes (Code snippets & key commands)
+
+### Tokenizer training (example)
+```python
+from tokenizers import ByteLevelBPETokenizer
+
+# Save training texts as one file (train only)
+Path("train_texts.txt").write_text("\n".join(df1[df1['split']=='train']['text_mwe']))
+
+tokenizer = ByteLevelBPETokenizer()
+tokenizer.train(
+    files="train_texts.txt",
+    vocab_size=12000,
+    min_frequency=2,
+    special_tokens=["<s>", "<pad>", "</s>", "<unk>", "<mask>"]
+)
+tokenizer.save_model("./tokenizer_bpe_mwe")
