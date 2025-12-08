@@ -61,9 +61,7 @@ graph LR
 * Smooth Inverse Frequency (SIF) applied to aggregate token embeddings into single fixed-length sentence vectors.
 * Formula:
   
-  \[
-  v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w
-  \]
+ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w
   
   where:
   * \(p(w)\) = empirical probability of token \(w\) in the training corpus,
