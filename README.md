@@ -81,7 +81,7 @@ $$ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w $$
 * **Loss:** `categorical_crossentropy`  
 * **Metrics:** `accuracy`
 
----
+
 
 ## 📊 Results and Analysis
 
@@ -102,22 +102,42 @@ $$ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w $$
 `!(PLACEHOLDER_FOR_YOUR_IMAGE_PATH.png)`  
 (Insert training / validation accuracy & loss figure exported from your notebook.)
 
----
 
-## 🛠 Implementation Notes (Code snippets & key commands)
 
-### Tokenizer training (example)
-```python
-from tokenizers import ByteLevelBPETokenizer
+## 🚀 How to Run
 
-# Save training texts as one file (train only)
-Path("train_texts.txt").write_text("\n".join(df1[df1['split']=='train']['text_mwe']))
+**Prerequisites**
 
-tokenizer = ByteLevelBPETokenizer()
-tokenizer.train(
-    files="train_texts.txt",
-    vocab_size=12000,
-    min_frequency=2,
-    special_tokens=["<s>", "<pad>", "</s>", "<unk>", "<mask>"]
-)
-tokenizer.save_model("./tokenizer_bpe_mwe")
+The project requires Python 3.8+ and the following libraries:
+
+```text
+pandas
+numpy
+matplotlib
+seaborn
+scikit-learn
+gensim
+tensorflow
+datasets
+tokenizers
+nltk
+```
+
+
+### Usage
+
+1. **Clone the repository:**
+
+```bash
+git clone [https://github.com/your-username/political-ideology-nlp.git](https://github.com/your-username/political-ideology-nlp.git)
+```
+2. **Install dependencies:**
+```bash
+pip install -r requirements.txt
+```
+3. **Run the analysis:**
+```bash
+python main.py
+```
+## 📜 License
+This project uses the (` `JyotiNayak/political_ideologies` `) dataset (Apache License). The code is provided for educational and research purposes.
