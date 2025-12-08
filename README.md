@@ -140,4 +140,4 @@ pip install -r requirements.txt
 python main.py
 ```
 ## 📜 License
-This project uses the (` `JyotiNayak/political_ideologies` `) dataset (Apache License). The code is provided for educational and research purposes.
+This project uses the `JyotiNayak/political_ideologies` dataset (Apache License). The code is provided for educational and research purposes.
