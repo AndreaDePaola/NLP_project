@@ -5,7 +5,9 @@ This project implements a Natural Language Processing (NLP) pipeline to classify
 
 Unlike standard approaches that rely on pre-trained transformers (like BERT), this project constructs a **custom domain-specific vector space** from scratch. It utilizes a sophisticated preprocessing chain involving **Multi-Word Expression (MWE)** detection and **Byte Pair Encoding (BPE)** to handle high lexical diversity, followed by **Smooth Inverse Frequency (SIF)** weighting to generate sentence embeddings for a Multi-Layer Perceptron (MLP).
 
-**Final Test Accuracy:** `96.72%`
+I will soon update the project implementing two more pipelines, one using a trnsformer and one using FastText embedding with a BiLSTM/BiGRU neural network.
+
+**Final Test Accuracy:** `96.56%`
 ---
 ## Dataset
 * **Source:** Hugging Face - [`JyotiNayak/political_ideologies`](https://huggingface.co/datasets/JyotiNayak/political_ideologies)
