@@ -93,7 +93,7 @@ $$ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w $$
 
 | Metric | Score |
 |--------|-------|
-| Test Accuracy | `96.72%` |
+| Test Accuracy | `96.56%` |
 | Typical Training Loss (best epoch) | `~0.07` |
 | Typical Validation Loss (best epoch) | `~0.08` |
 
@@ -101,10 +101,6 @@ $$ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w $$
 * The embedding pipeline (MWE → BPE → Skip-gram → SIF) captures domain-specific polarity effectively.
 * Batch Normalization + Dropout led to stable training and reduced overfitting.
 * EarlyStopping recovered the best epoch and reduced unnecessary epochs; ReduceLROnPlateau helped fine-tune learning rate in plateau regions.
-
-**Training curves:**  
-`!(PLACEHOLDER_FOR_YOUR_IMAGE_PATH.png)`  
-(Insert training / validation accuracy & loss figure exported from your notebook.)
 
 ---
 
