@@ -6,5 +6,5 @@ scikit-learn
 gensim
 tensorflow
 datasets
-tokenizers
+tokenizers<1
 nltk

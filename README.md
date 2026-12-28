@@ -5,9 +5,9 @@ This project implements a Natural Language Processing (NLP) pipeline to classify
 
 Unlike standard approaches that rely on pre-trained transformers (like BERT), this project constructs a **custom domain-specific vector space** from scratch. It utilizes a sophisticated preprocessing chain involving **Multi-Word Expression (MWE)** detection and **Byte Pair Encoding (BPE)** to handle high lexical diversity, followed by **Smooth Inverse Frequency (SIF)** weighting to generate sentence embeddings for a Multi-Layer Perceptron (MLP).
 
-I will soon update the project implementing two more pipelines, one using a trnsformer and one using FastText embedding with a BiLSTM/BiGRU neural network.
+I will soon update the project implementing two more pipelines, one using a transformer and one using FastText embedding with a BiLSTM/BiGRU neural network.
 
-**Final Test Accuracy:** `96.56%`
+**Accuracy:** `96.56%` on validation + test together (640 statements). These data were also used for early stopping, so the figure is optimistic; the notebook now keeps the test set separate and has to be re-run for the final test accuracy.
 ---
 ## Dataset
 * **Source:** Hugging Face - [`JyotiNayak/political_ideologies`](https://huggingface.co/datasets/JyotiNayak/political_ideologies)
@@ -21,7 +21,7 @@ I will soon update the project implementing two more pipelines, one using a trns
 ## Technical Architecture
 
 ### 1. Corpus Diagnostics & Strategy
-Preliminary analysis revealed high lexical diversity (**MTLD score: 439.09**) and a heavy reliance on compound terms (e.g., "climate change", "free market").
+Preliminary analysis revealed high lexical diversity (**MTLD score: about 123**) and a heavy reliance on compound terms (e.g., "climate change", "free market").
 * **Problem:** Standard word-level tokenization would treat "climate" and "change" separately, diluting the political meaning.
 * **Solution:** A hybrid tokenization strategy using Phrase Detection + Subword Regularization.
 
@@ -43,14 +43,14 @@ graph LR
 ## Pipeline Summary
 
 ### 1. MWE (Multi-Word Expression) Detection
-* Method: Pointwise Mutual Information (PMI) via `gensim.models.Phrases` / `Phraser`.  
-* Purpose: Statistically identify and concatenate frequent political phrases so they are treated as single lexical units (e.g., `["climate", "change"]` → `["climate_change"]`).  
+* Method: PMI-style collocation score (gensim default scorer) via `gensim.models.Phrases` / `Phraser`.  
+* Purpose: Statistically identify and concatenate frequent political phrases so they are treated as single lexical units (e.g., `["climate", "change"]` → `["climateˍchange"]`; the delimiter is a Unicode letter because the byte-level BPE would split on `_`).  
 * Rationale: Many political concepts are compositional across adjacent tokens; merging preserves semantics before subword tokenization.
 
 ### 2. BPE (Byte Pair Encoding) on Frozen Phrases
 * After phrase detection, the text is passed to a **Byte-Level BPE** tokenizer (trained on training split only).  
-* Vocabulary target: **~12,000 tokens** (recommended for this dataset; values in range 10k–16k also valid).  
-* Merge operations: `vocab_size - base_alphabet_size` (approx 11,700 merges for a 12k vocab).  
+* Vocabulary target: at most **10,000 tokens**.  
+* Merge operations: `vocab_size - base_alphabet_size` (at most about 9,700 merges for a 10k vocab).  
 * Purpose: Handle OOV and morphological variation while keeping vocabulary compact.
 
 ### 3. Custom Word2Vec (Skip-gram)
@@ -93,7 +93,7 @@ $$ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w $$
 
 | Metric | Score |
 |--------|-------|
-| Test Accuracy | `96.56%` |
+| Accuracy (validation + test, see note at the top) | `96.56%` |
 | Typical Training Loss (best epoch) | `~0.07` |
 | Typical Validation Loss (best epoch) | `~0.08` |
 
