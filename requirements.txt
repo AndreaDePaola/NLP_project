@@ -1,10 +1,17 @@
+# Tested with Python 3.13; use Python 3.11 - 3.13
 pandas
-numpy
+numpy<2.3
 matplotlib
 seaborn
 scikit-learn
 gensim
 tensorflow
 datasets
-tokenizers
+tokenizers<1
 nltk
+spacy
+torch
+transformers
+accelerate
+jupyter
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

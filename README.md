@@ -1,13 +1,12 @@
 # Political Ideology Classification
 
 ## Project Overview
-This project implements a Natural Language Processing (NLP) pipeline to classify short political statements as **Conservative** or **Liberal**.
+This project classifies short political statements as **Conservative** or **Liberal**, comparing three pipelines on the same train / validation / test split:
 
-Unlike standard approaches that rely on pre-trained transformers (like BERT), this project constructs a **custom domain-specific vector space** from scratch. It utilizes a sophisticated preprocessing chain involving **Multi-Word Expression (MWE)** detection and **Byte Pair Encoding (BPE)** to handle high lexical diversity, followed by **Smooth Inverse Frequency (SIF)** weighting to generate sentence embeddings for a Multi-Layer Perceptron (MLP).
+1. **BPE + Word2Vec + SIF + MLP**: a domain-specific vector space trained from scratch, with sentence embeddings obtained by Smooth Inverse Frequency weighting.
+2. **Lemma_POS Word2Vec + BiLSTM**: a simplified form of sense embeddings (one vector for each lemma and part of speech), fed as a sequence to a bidirectional LSTM.
+3. **DistilBERT**: fine-tuning of a pre-trained transformer.
 
-I will soon update the project implementing two more pipelines, one using a trnsformer and one using FastText embedding with a BiLSTM/BiGRU neural network.
-
-**Final Test Accuracy:** `96.56%`
 ---
 ## Dataset
 * **Source:** Hugging Face - [`JyotiNayak/political_ideologies`](https://huggingface.co/datasets/JyotiNayak/political_ideologies)
@@ -21,40 +20,38 @@ I will soon update the project implementing two more pipelines, one using a trns
 ## Technical Architecture
 
 ### 1. Corpus Diagnostics & Strategy
-Preliminary analysis revealed high lexical diversity (**MTLD score: 439.09**) and a heavy reliance on compound terms (e.g., "climate change", "free market").
-* **Problem:** Standard word-level tokenization would treat "climate" and "change" separately, diluting the political meaning.
-* **Solution:** A hybrid tokenization strategy using Phrase Detection + Subword Regularization.
+Preliminary analysis revealed high lexical diversity (**MTLD score: about 123**) and a heavy reliance on compound terms (e.g., "climate change", "free market").
+* **Problem:** rare words and inflected forms would be out of vocabulary with a word-level tokenizer.
+* **Solution:** subword tokenization (BPE). Phrase detection (MWE) is kept as an exploratory step: its output is not used for training, because the byte-level BPE splits `climate_change` again at the underscore.
 
-### 2. The NLP Pipeline
-The preprocessing pipeline is composed of four distinct stages:
+### 2. The NLP Pipelines
 
 ```mermaid
 graph LR
-    A(Raw Text) --> B[Standardization & Cleaning];
-    B --> C[Word Tokenize];
-    C --> D{Detect MWE};
-    D -->|PMI Score| E[Rebuild Text];
-    E --> F{BPE Tokenizer};
-    F -->|Tokens BPE/MWE| G[Skip-Gram Training];
-    G -->|Word Vectors| H[SIF Embedding];
-    H -->|Sentence Vectors| I[MLP Implementation];
+    A(Raw Text) --> B[Cleaning];
+    B --> F{BPE Tokenizer};
+    F --> G[Skip-Gram Training];
+    G --> H[SIF Embedding];
+    H --> I[MLP];
+    A --> L[spaCy: lemma + POS];
+    L --> M[Skip-Gram Training];
+    M --> N[BiLSTM];
+    A --> O[DistilBERT fine-tuning];
 ```
 ---
-## Pipeline Summary
+## Pipeline 1 in detail
 
-### 1. MWE (Multi-Word Expression) Detection
-* Method: Pointwise Mutual Information (PMI) via `gensim.models.Phrases` / `Phraser`.  
-* Purpose: Statistically identify and concatenate frequent political phrases so they are treated as single lexical units (e.g., `["climate", "change"]` → `["climate_change"]`).  
-* Rationale: Many political concepts are compositional across adjacent tokens; merging preserves semantics before subword tokenization.
+### 1. MWE (Multi-Word Expression) Detection - exploratory
+* Method: PMI-style collocation score (gensim default scorer) via `gensim.models.Phrases` / `Phraser`.
+* It shows which political phrases are frequent (e.g. `climate_change`, `free_market`); it does not feed the next steps.
 
-### 2. BPE (Byte Pair Encoding) on Frozen Phrases
-* After phrase detection, the text is passed to a **Byte-Level BPE** tokenizer (trained on training split only).  
-* Vocabulary target: **~12,000 tokens** (recommended for this dataset; values in range 10k–16k also valid).  
-* Merge operations: `vocab_size - base_alphabet_size` (approx 11,700 merges for a 12k vocab).  
+### 2. BPE (Byte Pair Encoding)
+* **Byte-Level BPE** tokenizer trained on the clean text of the training split only.
+* Vocabulary: at most **10,000 tokens** (at most about 9,700 merges).
 * Purpose: Handle OOV and morphological variation while keeping vocabulary compact.
 
 ### 3. Custom Word2Vec (Skip-gram)
-* Trained on the BPE-tokenized + MWE-preserved corpus.
+* Trained on the BPE-tokenized training split.
   * **Dimensions:** `250`
   * **Window:** `5`
   * **Algorithm:** `skip-gram (sg=1)` — better for rare terms
@@ -89,18 +86,18 @@ $$ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w $$
 ---
 ## Results and Analysis
 
-**Performance (selected metrics):**
+Accuracy on the test split (320 statements, never used for training or early stopping):
 
-| Metric | Score |
-|--------|-------|
-| Test Accuracy | `96.56%` |
-| Typical Training Loss (best epoch) | `~0.07` |
-| Typical Validation Loss (best epoch) | `~0.08` |
+| Pipeline | Correct | Test accuracy |
+|--------|-------|-------|
+| BPE + Word2Vec + SIF + MLP | 312 / 320 | `97.50%` |
+| Lemma_POS Word2Vec + BiLSTM | 306 / 320 | `95.63%` |
+| DistilBERT (3 epochs) | 316 / 320 | `98.75%` |
 
 **Observations**
-* The embedding pipeline (MWE → BPE → Skip-gram → SIF) captures domain-specific polarity effectively.
-* Batch Normalization + Dropout led to stable training and reduced overfitting.
-* EarlyStopping recovered the best epoch and reduced unnecessary epochs; ReduceLROnPlateau helped fine-tune learning rate in plateau regions.
+* DistilBERT is the best one in this run, but it is only 4 statements ahead of the MLP: on a test set of this size it is not a real difference.
+* The networks have no fixed seed. In a previous run the BiLSTM reached 98.12% and the MLP 97.19%, so the variation between runs is as large as the difference between the models.
+* Embeddings trained from scratch come close to a pre-trained transformer because the statements are short, very regular and generated by GPT-4. The result does not say how the models would behave on real political texts.
 
 ---
 
@@ -108,21 +105,7 @@ $$ v_s = \frac{1}{|s|} \sum_{w \in s} \frac{a}{a + p(w)} v_w $$
 
 **Prerequisites**
 
-The project requires Python 3.8+ and the following libraries:
-
-```text
-pandas
-numpy
-matplotlib
-seaborn
-scikit-learn
-gensim
-tensorflow
-datasets
-tokenizers
-nltk
-```
-
+Python 3.11 - 3.13. All the libraries are in `requirements.txt`.
 
 ### Usage
 
@@ -133,8 +116,13 @@ git clone https://github.com/AndreaDePaola/NLP_project.git
 ```
 2. **Install dependencies:**
 ```bash
+cd NLP_project
+python -m venv .venv
+.venv\Scripts\activate          # Linux / macOS: source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cu128   # only with an NVIDIA GPU
 pip install -r requirements.txt
 ```
+The GPU is used by DistilBERT. TensorFlow has no GPU support on native Windows, but the MLP and the BiLSTM train in a few minutes on the CPU.
 3. **Run the analysis:**
 ```bash
 jupyter notebook Political_classifier.ipynb
